@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>neneの献立カレンダー</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: 'Hiragino Sans', 'ヒラギノ角ゴシック', sans-serif;
+  background: linear-gradient(135deg, #ffe4ec 0%, #fff5f7 100%);
+  min-height: 100vh;
+  padding: 15px;
+  color: #5a3a4a;
+}
+.container { max-width: 900px; margin: 0 auto; }
+h1 { text-align: center; color: #d46a8a; margin-bottom: 15px; font-size: 24px; }
+.month-nav {
+  display: -webkit-flex; display: flex;
+  -webkit-justify-content: space-between; justify-content: space-between;
+  -webkit-align-items: center; align-items: center;
+  background: white; padding: 12px 15px;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px rgba(212,106,138,0.15);
+  margin-bottom: 15px;
+}
+.month-nav button {
+  background: #ffb6c1; color: white; border: none;
+  padding: 10px 18px; border-radius: 20px;
+  font-size: 15px; font-weight: bold; cursor: pointer;
+}
+.month-nav h2 { color: #d46a8a; font-size: 20px; }
+.summary {
+  background: white; border-radius: 15px;
+  padding: 12px 15px;
+  box-shadow: 0 4px 15px rgba(212,106,138,0.15);
+  margin-bottom: 15px;
+}
+.summary h3 { color: #d46a8a; margin-bottom: 10px; font-size: 15px; }
+.summary-grid {
+  display: -webkit-flex; display: flex;
+  -webkit-flex-wrap: wrap; flex-wrap: wrap;
+  gap: 8px;
+}
+.summary-item {
+  background: #fff5f7; padding: 8px 10px;
+  border-radius: 10px; text-align: center;
+  min-width: 70px; -webkit-flex: 1; flex: 1;
+}
+.summary-item .s-emoji { font-size: 20px; }
+.summary-item .s-label { font-size: 11px; color: #8a6a7a; margin-top: 2px; }
+.summary-item .s-count { font-size: 18px; font-weight: bold; color: #d46a8a; }
+.calendar {
+  background: white; border-radius: 15px;
+  padding: 15px;
+  box-shadow: 0 4px 15px rgba(212,106,138,0.15);
+}
+.weekdays {
+  display: -webkit-flex; display: flex;
+  margin-bottom: 6px;
+}
+.weekday {
+  -webkit-flex: 1; flex: 1;
+  text-align: center; font-weight: bold;
+  padding: 6px 2px; font-size: 12px; color: #8a6a7a;
+}
+.weekday.sun { color: #e06b85; }
+.weekday.sat { color: #6b9ae0; }
+.days-grid {
+  display: -webkit-flex; display: flex;
+  -webkit-flex-wrap: wrap; flex-wrap: wrap;
+}
+.day-cell {
+  width: 14.28%;
+  min-height: 72px;
+  background: #fff5f7;
+  border-radius: 6px;
+  padding: 5px;
+  cursor: pointer;
+  display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  overflow: hidden;
+  margin-bottom: 4px;
+  border: 1px solid transparent;
+}
+.day-cell:active { background: #ffe4ec; }
+.day-cell.empty { background: transparent; cursor: default; border: none; }
+.day-cell.today { border: 2px solid #ff9eb3; }
+.day-cell .d-num { font-size: 12px; font-weight: bold; margin-bottom: 3px; }
+.day-cell.sun .d-num { color: #e06b85; }
+.day-cell.sat .d-num { color: #6b9ae0; }
+.day-cell .d-menu { font-size: 10px; line-height: 1.3; color: #5a3a4a; word-break: break-all; }
+.day-cell .d-icons { font-size: 12px; margin-top: auto; }
+.modal-bg {
+  display: none; position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5); z-index: 100;
+  -webkit-align-items: center; align-items: center;
+  -webkit-justify-content: center; justify-content: center;
+  padding: 20px;
+}
+.modal-bg.show { display: -webkit-flex; display: flex; }
+.modal {
+  background: white; border-radius: 20px;
+  padding: 22px; max-width: 380px; width: 100%;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+.modal h3 { color: #d46a8a; margin-bottom: 14px; text-align: center; font-size: 16px; }
+.modal input[type=text] {
+  width: 100%; padding: 12px;
+  border: 2px solid #ffd4dc; border-radius: 10px;
+  font-size: 16px; margin-bottom: 14px;
+  font-family: inherit; color: #5a3a4a;
+}
+.modal input[type=text]:focus { outline: none; border-color: #ff9eb3; }
+.cat-label { display: block; margin-bottom: 8px; color: #8a6a7a; font-size: 13px; }
+.cat-buttons { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.cat-btn {
+  background: #fff5f7; border: 2px solid #ffd4dc;
+  padding: 7px 12px; border-radius: 20px;
+  cursor: pointer; font-size: 13px;
+}
+.cat-btn.active { background: #ffb6c1; color: white; border-color: #ffb6c1; }
+.modal-actions { display: -webkit-flex; display: flex; gap: 8px; }
+.modal-actions button {
+  -webkit-flex: 1; flex: 1; padding: 11px;
+  border: none; border-radius: 10px;
+  font-size: 15px; font-weight: bold; cursor: pointer;
+}
+.btn-save { background: #ff9eb3; color: white; }
+.btn-delete { background: #f0f0f0; color: #999; }
+.btn-cancel { background: #f0f0f0; color: #666; }
+.note { text-align: center; margin-top: 15px; color: #8a6a7a; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🍱 neneの献立カレンダー</h1>
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)">◀ 前の月</button>
+    <h2 id="monthLabel">読み込み中...</h2>
+    <button onclick="changeMonth(1)">次の月 ▶</button>
+  </div>
+  <div class="summary">
+    <h3 id="summaryTitle">📊 バランス</h3>
+    <div class="summary-grid" id="summaryGrid"></div>
+  </div>
+  <div class="calendar">
+    <div class="weekdays">
+      <div class="weekday sun">日</div>
+      <div class="weekday">月</div>
+      <div class="weekday">火</div>
+      <div class="weekday">水</div>
+      <div class="weekday">木</div>
+      <div class="weekday">金</div>
+      <div class="weekday sat">土</div>
+    </div>
+    <div class="days-grid" id="daysGrid"></div>
+  </div>
+  <p class="note">💡 日付をタップして献立を入力できます</p>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">献立を入力</h3>
+    <input type="text" id="menuInput" placeholder="例：鶏の唐揚げ">
+    <span class="cat-label">カテゴリー（複数選択OK）</span>
+    <div class="cat-buttons" id="catButtons"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">キャンセル</button>
+      <button class="btn-delete" onclick="deleteEntry()">削除</button>
+      <button class="btn-save" onclick="saveEntry()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var CATS = [
+  { key: 'meat',   emoji: '🍖', label: 'お肉' },
+  { key: 'fish',   emoji: '🐟', label: 'お魚' },
+  { key: 'veg',    emoji: '🥬', label: '野菜' },
+  { key: 'noodle', emoji: '🍜', label: '麺' },
+  { key: 'rice',   emoji: '🍚', label: 'ご飯物' },
+  { key: 'soup',   emoji: '🍲', label: '汁物' },
+  { key: 'other',  emoji: '🍽', label: 'その他' }
+];
+
+var curYear = new Date().getFullYear();
+var curMonth = new Date().getMonth();
+var selDate = null;
+var selCats = [];
+var menus = {};
+
+try {
+  var saved = localStorage.getItem('kondate_menus');
+  if (saved) menus = JSON.parse(saved);
+} catch(e) { menus = {}; }
+
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function makeKey(y, m, d) { return y + '-' + pad2(m + 1) + '-' + pad2(d); }
+function todayKey() {
+  var t = new Date();
+  return makeKey(t.getFullYear(), t.getMonth(), t.getDate());
+}
+
+function render() {
+  try {
+    var y = curYear;
+    var m = curMonth;
+    document.getElementById('monthLabel').textContent = y + '年 ' + (m + 1) + '月';
+
+    var firstDow = new Date(y, m, 1).getDay();
+    var lastDay = new Date(y, m + 1, 0).getDate();
+    var tk = todayKey();
+    var grid = document.getElementById('daysGrid');
+    grid.innerHTML = '';
+
+    for (var i = 0; i < firstDow; i++) {
+      var empty = document.createElement('div');
+      empty.className = 'day-cell empty';
+      grid.appendChild(empty);
+    }
+
+    for (var d = 1; d <= lastDay; d++) {
+      var key = makeKey(y, m, d);
+      var dow = new Date(y, m, d).getDay();
+      var entry = menus[key];
+
+      var cell = document.createElement('div');
+      var cls = 'day-cell';
+      if (dow === 0) cls += ' sun';
+      if (dow === 6) cls += ' sat';
+      if (key === tk) cls += ' today';
+      cell.className = cls;
+      cell.setAttribute('data-key', key);
+
+      var numDiv = document.createElement('div');
+      numDiv.className = 'd-num';
+      numDiv.textContent = d;
+      cell.appendChild(numDiv);
+
+      if (entry && entry.menu) {
+        var menuDiv = document.createElement('div');
+        menuDiv.className = 'd-menu';
+        menuDiv.textContent = entry.menu;
+        cell.appendChild(menuDiv);
+
+        if (entry.cats && entry.cats.length > 0) {
+          var iconDiv = document.createElement('div');
+          iconDiv.className = 'd-icons';
+          var icons = '';
+          for (var ci = 0; ci < entry.cats.length; ci++) {
+            for (var cj = 0; cj < CATS.length; cj++) {
+              if (CATS[cj].key === entry.cats[ci]) {
+                icons += CATS[cj].emoji;
+                break;
+              }
+            }
+          }
+          iconDiv.textContent = icons;
+          cell.appendChild(iconDiv);
+        }
+      }
+
+      cell.onclick = (function(k) {
+        return function() { openModal(k); };
+      })(key);
+
+      grid.appendChild(cell);
+    }
+
+    renderSummary(y, m);
+  } catch(e) {
+    document.getElementById('monthLabel').textContent = 'エラー: ' + e.message;
+  }
+}
+
+function renderSummary(y, m) {
+  var lastDay = new Date(y, m + 1, 0).getDate();
+  var counts = {};
+  for (var ci = 0; ci < CATS.length; ci++) counts[CATS[ci].key] = 0;
+
+  for (var d = 1; d <= lastDay; d++) {
+    var entry = menus[makeKey(y, m, d)];
+    if (entry && entry.cats) {
+      for (var i = 0; i < entry.cats.length; i++) {
+        if (counts[entry.cats[i]] !== undefined) counts[entry.cats[i]]++;
+      }
+    }
+  }
+
+  document.getElementById('summaryTitle').textContent = '📊 ' + (m + 1) + '月のバランス';
+  var html = '';
+  for (var ci = 0; ci < CATS.length; ci++) {
+    var c = CATS[ci];
+    html += '<div class="summary-item">' +
+      '<div class="s-emoji">' + c.emoji + '</div>' +
+      '<div class="s-count">' + counts[c.key] + '</div>' +
+      '<div class="s-label">' + c.label + '</div>' +
+      '</div>';
+  }
+  document.getElementById('summaryGrid').innerHTML = html;
+}
+
+function changeMonth(delta) {
+  curMonth += delta;
+  if (curMonth > 11) { curMonth = 0; curYear++; }
+  if (curMonth < 0)  { curMonth = 11; curYear--; }
+  render();
+}
+
+function openModal(key) {
+  selDate = key;
+  var entry = menus[key] || { menu: '', cats: [] };
+  selCats = entry.cats ? entry.cats.slice() : [];
+
+  var parts = key.split('-');
+  document.getElementById('modalTitle').textContent =
+    '📅 ' + parts[0] + '年' + parseInt(parts[1]) + '月' + parseInt(parts[2]) + '日';
+  document.getElementById('menuInput').value = entry.menu || '';
+
+  var html = '';
+  for (var i = 0; i < CATS.length; i++) {
+    var c = CATS[i];
+    var active = selCats.indexOf(c.key) >= 0 ? ' active' : '';
+    html += '<button class="cat-btn' + active + '" onclick="toggleCat(\'' + c.key + '\',this)">' +
+      c.emoji + ' ' + c.label + '</button>';
+  }
+  document.getElementById('catButtons').innerHTML = html;
+  document.getElementById('modalBg').className = 'modal-bg show';
+}
+
+function toggleCat(key, btn) {
+  var idx = selCats.indexOf(key);
+  if (idx >= 0) {
+    selCats.splice(idx, 1);
+    btn.className = 'cat-btn';
+  } else {
+    selCats.push(key);
+    btn.className = 'cat-btn active';
+  }
+}
+
+function closeModal() {
+  document.getElementById('modalBg').className = 'modal-bg';
+  selDate = null;
+}
+
+function saveEntry() {
+  var menu = document.getElementById('menuInput').value.replace(/^\s+|\s+$/g, '');
+  if (!menu) { alert('献立を入力してください🌸'); return; }
+  menus[selDate] = { menu: menu, cats: selCats.slice() };
+  try { localStorage.setItem('kondate_menus', JSON.stringify(menus)); } catch(e) {}
+  closeModal();
+  render();
+}
+
+function deleteEntry() {
+  if (!selDate || !menus[selDate]) { closeModal(); return; }
+  if (confirm('この日の献立を削除しますか？')) {
+    delete menus[selDate];
+    try { localStorage.setItem('kondate_menus', JSON.stringify(menus)); } catch(e) {}
+    closeModal();
+    render();
+  }
+}
+
+document.getElementById('modalBg').addEventListener('click', function(e) {
+  if (e.target === document.getElementById('modalBg')) closeModal();
+});
+
+window.onload = function() { render(); };
+</script>
+</body>
+</html>
